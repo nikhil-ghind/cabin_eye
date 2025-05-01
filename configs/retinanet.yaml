@@ -1,0 +1,8 @@
+data_dir: data/sviro
+checkpoint_dir: checkpoints
+num_classes: 4
+epochs: 50
+batch_size: 8
+lr: 0.0001
+pretrained: true
+experiment_name: cabin_eye

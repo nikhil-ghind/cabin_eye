@@ -1,0 +1,6 @@
+data_dir: data/sviro
+num_classes: 4
+experiment_name: cabin_eye
+checkpoints:
+  faster_rcnn: checkpoints/faster_rcnn_last.pt
+  retinanet:   checkpoints/retinanet_last.pt

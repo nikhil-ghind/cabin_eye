@@ -1,0 +1,5 @@
+path: data/sviro
+train: images/train
+val: images/val
+nc: 4
+names: [adult, child, infant, no_person]
