@@ -38,6 +38,25 @@ pytest tests/
 python sagemaker/launch_training.py --model_type faster_rcnn --s3_bucket my-bucket
 ```
 
+## Test
+
+```bash
+pytest tests/                           # unit tests for dataset, evaluator, trainer
+python -m src.evaluation.compare_models --config configs/compare.yaml
+```
+
+End-to-end: generate synthetic data, train one model (`train_faster_rcnn`), then run `compare_models` and confirm the CSV + MLflow run contain mAP entries.
+
+## Evaluation (object detection)
+
+Computed by `src/evaluation/evaluator.py` (pycocotools) and `compare_models.py`:
+
+- **mAP@50** and **mAP@50:95** — primary COCO metrics across all classes (adult / child / infant / no-person).
+- **Per-class AP** and **per-class IoU** — surface failure modes (e.g. infant recall drop).
+- **Precision / recall curves** at varying IoU thresholds.
+- **Confusion matrix** — `confusion_matrix.py` for class-level mistakes.
+- **Latency / FPS** per model (forward pass on `ml.g4dn.xlarge`) — logged to MLflow alongside accuracy for accuracy-vs-speed trade-off.
+
 ## Architecture
 
 ```
