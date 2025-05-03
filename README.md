@@ -11,6 +11,71 @@ Multi-model object detection benchmark for in-cabin occupancy sensing, comparing
 - **COCO evaluation** — mAP@50 and mAP@50:95; per-class confusion matrices
 - **Results** — CSV comparison table across all models
 
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph data["Data"]
+        DL["data/download_sviro.py<br/>--synthetic generator or SVIRO download"]
+        DS["src/training/dataset.py<br/>SVIRODataset + collate_fn<br/>COCO-style annotations"]
+    end
+
+    subgraph models["Model builders (src/models)"]
+        FR["build_faster_rcnn<br/>torchvision, replaced box predictor"]
+        RN["build_retinanet<br/>torchvision, replaced classification head"]
+        YO["YOLOv8Wrapper<br/>ultralytics"]
+        ED["build_efficientdet<br/>effdet"]
+    end
+
+    subgraph train["Training"]
+        TR["src/training/trainer.py<br/>DetectionTrainer: AMP autocast,<br/>GradScaler, grad clipping at 1.0"]
+        T1["train_faster_rcnn.py"]
+        T2["train_retinanet.py"]
+        CKPT[("Checkpoints<br/>model state dict")]
+    end
+
+    subgraph eval["Evaluation (src/evaluation)"]
+        EV["evaluator.py<br/>COCOEvaluator via pycocotools"]
+        CM["confusion_matrix.py<br/>IoU-matched per-class matrix"]
+        CMP["compare_models.py<br/>loads each checkpoint, ranks by mAP50"]
+        CSV[("results CSV<br/>one row per model")]
+    end
+
+    subgraph track["Tracking"]
+        ML["MLflow<br/>params, train_loss per epoch, mAP metrics"]
+        REG["model_registry.py<br/>register_model, Staging / Production"]
+    end
+
+    subgraph aws["SageMaker"]
+        LAUNCH["launch_training.py<br/>PyTorch estimator, ml.g4dn.xlarge"]
+        ENTRY["train_entry.py<br/>reads hyperparameters.json, S3 channels"]
+    end
+
+    DL --> DS
+    DS --> T1
+    DS --> T2
+    FR --> T1
+    RN --> T2
+    T1 --> TR
+    T2 --> TR
+    TR --> CKPT
+    TR --> ML
+    CKPT --> CMP
+    DS --> CMP
+    CMP --> EV
+    EV --> CSV
+    EV --> ML
+    CM -.-> CSV
+    ML --> REG
+    LAUNCH --> ENTRY
+    ENTRY --> TR
+```
+
+`compare_models.py` currently wires only `faster_rcnn` and `retinanet` into its
+`MODEL_REGISTRY`; the YOLOv8 and EfficientDet wrappers are built and trained
+outside that comparison path. Any checkpoint listed in `configs/compare.yaml`
+whose file is missing is skipped rather than failing the run.
+
 ## Tech Stack
 
 Python 3.11 · PyTorch · torchvision · Ultralytics YOLOv8 · effdet · MLflow · SageMaker · pycocotools
